@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Copyright 2008-2016 Conrad Sanderson (https://conradsanderson.id.au)
+// Copyright 2008-2016 National ICT Australia (NICTA)
+// Copyright 2025      Ryan Curtin (https://ratml.org)
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+// https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// ------------------------------------------------------------------------
+
+
+
+template<typename mtglue_type> // temporary: we explicitly use the child type to separate this type of mtglue from others (for generated kernels)
+struct mtglue_mixed_core : public traits_glue_or
+  {
+  //
+  // default implementation: use a Proxy and the copy skeleton kernel
+  //
+
+  template<typename out_eT, typename T1, typename T2> inline static void apply(Mat<out_eT>& out,  const mtGlue<out_eT, T1, T2, mtglue_mixed_core<mtglue_type> >& X);
+  template<typename out_eT, typename T1, typename T2> inline static void apply(Cube<out_eT>& out, const mtGlueCube<out_eT, T1, T2, mtglue_mixed_core<mtglue_type> >& X);
+
+  template<typename out_eT, typename T1, typename T2> inline static uword compute_n_rows(const mtGlue<out_eT, T1, T2, mtglue_mixed_core<mtglue_type> >& glue, const uword A_n_rows, const uword A_n_cols, const uword B_n_rows, const uword B_n_cols);
+  template<typename out_eT, typename T1, typename T2> inline static uword compute_n_cols(const mtGlue<out_eT, T1, T2, mtglue_mixed_core<mtglue_type> >& glue, const uword A_n_rows, const uword A_n_cols, const uword B_n_rows, const uword B_n_cols);
+
+  template<typename out_eT, typename T1, typename T2> inline static uword compute_n_rows(const mtGlueCube<out_eT, T1, T2, mtglue_mixed_core<mtglue_type> >& glue, const uword A_n_rows, const uword A_n_cols, const uword A_n_slices, const uword B_n_rows, const uword B_n_cols, const uword B_n_slices);
+  template<typename out_eT, typename T1, typename T2> inline static uword compute_n_cols(const mtGlueCube<out_eT, T1, T2, mtglue_mixed_core<mtglue_type> >& glue, const uword A_n_rows, const uword A_n_cols, const uword A_n_slices, const uword B_n_rows, const uword B_n_cols, const uword B_n_slices);
+  template<typename out_eT, typename T1, typename T2> inline static uword compute_n_slices(const mtGlueCube<out_eT, T1, T2, mtglue_mixed_core<mtglue_type> >& glue, const uword A_n_rows, const uword A_n_cols, const uword A_n_slices, const uword B_n_rows, const uword B_n_cols, const uword B_n_slices);
+  };
+
+
+
+// matrix multiplication, not a part of mtglue_mixed_core
+struct mtglue_mixed_times
+  {
+  template<typename T1, typename T2>
+  struct traits
+    {
+    static constexpr bool is_row  = T1::is_row;
+    static constexpr bool is_col  = T2::is_col;
+    static constexpr bool is_xvec = false;
+    };
+
+  template<typename out_eT, typename T1, typename T2>
+  inline static void apply(Mat<out_eT>& out, const mtGlue<out_eT, T1, T2, mtglue_mixed_times>& X);
+
+  template<typename out_eT, typename T1, typename T2> inline static uword compute_n_rows(const mtGlue<out_eT, T1, T2, mtglue_mixed_times>& glue, const uword A_n_rows, const uword A_n_cols, const uword B_n_rows, const uword B_n_cols);
+  template<typename out_eT, typename T1, typename T2> inline static uword compute_n_cols(const mtGlue<out_eT, T1, T2, mtglue_mixed_times>& glue, const uword A_n_rows, const uword A_n_cols, const uword B_n_rows, const uword B_n_cols);
+  };
+
+
+
+struct mtglue_mixed_plus
+  {
+  public:
+
+  inline static const char* text() { return "addition"; }
+
+  struct prefix    { static inline constexpr auto& str() { return "p";         } };
+  struct func_name { static inline constexpr auto& str() { return "coot_plus"; } };
+  };
+
+
+
+struct mtglue_mixed_minus
+  {
+  public:
+
+  inline static const char* text() { return "subtraction"; }
+
+  struct prefix    { static inline constexpr auto& str() { return "m";          } };
+  struct func_name { static inline constexpr auto& str() { return "coot_minus"; } };
+  };
+
+
+
+struct mtglue_mixed_div
+  {
+  public:
+
+  inline static const char* text() { return "element-wise division"; }
+
+  struct prefix    { static inline constexpr auto& str() { return "d";        } };
+  struct func_name { static inline constexpr auto& str() { return "coot_div"; } };
+  };
+
+
+
+struct mtglue_mixed_schur
+  {
+  public:
+
+  inline static const char* text() { return "element-wise multiplication"; }
+
+  struct prefix    { static inline constexpr auto& str() { return "s";          } };
+  struct func_name { static inline constexpr auto& str() { return "coot_times"; } };
+  };

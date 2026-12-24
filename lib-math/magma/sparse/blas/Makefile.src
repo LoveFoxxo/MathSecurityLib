@@ -1,0 +1,82 @@
+#//////////////////////////////////////////////////////////////////////////////
+#   -- MAGMA (version 2.0) --
+#      Univ. of Tennessee, Knoxville
+#      Univ. of California, Berkeley
+#      Univ. of Colorado, Denver
+#      @date
+#//////////////////////////////////////////////////////////////////////////////
+
+# push previous directory
+dir_stack := $(dir_stack) $(cdir)
+cdir      := sparse/blas
+# ----------------------------------------------------------------------
+
+
+# alphabetic order by base name (ignoring precision)
+libsparse_src += \
+	$(cdir)/magma_z_blaswrapper.cpp       \
+	$(cdir)/zgecsrmv.cu                   \
+	$(cdir)/zgeellmv.cu                   \
+	$(cdir)/zgeelltmv.cu                  \
+	$(cdir)/zgeellrtmv.cu                 \
+	$(cdir)/zgesellcmv.cu                 \
+	$(cdir)/zgesellcmmv.cu                \
+	$(cdir)/zjacobisetup.cu               \
+	$(cdir)/zlobpcg_shift.cu              \
+	$(cdir)/zlobpcg_residuals.cu          \
+	$(cdir)/zlobpcg_maxpy.cu              \
+	$(cdir)/zmdotc.cu                     \
+	$(cdir)/zgemvmdot.cu                  \
+	$(cdir)/zmdot_shfl.cu                 \
+	$(cdir)/zmergeidr.cu                  \
+	$(cdir)/zmergecg.cu                   \
+	$(cdir)/zmergecgs.cu                  \
+	$(cdir)/zmergeqmr.cu                  \
+	$(cdir)/zmergebicgstab.cu             \
+	$(cdir)/zmergetfqmr.cu                \
+	$(cdir)/zmgecsrmv.cu                  \
+	$(cdir)/zmgeellmv.cu                  \
+	$(cdir)/zmgeelltmv.cu                 \
+	$(cdir)/zmgesellcmmv.cu               \
+	
+# Wrappers to cusparse functions
+libsparse_src += \
+	$(cdir)/zilu.cpp                      \
+	$(cdir)/magma_ztrisolve.cpp           \
+	$(cdir)/magma_trisolve.cpp            \
+	$(cdir)/magma_zcuspmm.cpp             \
+	$(cdir)/magma_zcuspaxpy.cpp           \
+
+# Auxiliary routines
+libsparse_src += \
+	$(cdir)/zcompact.cu                   \
+	$(cdir)/magma_zmcsrcompressor_gpu.cu  \
+	$(cdir)/magma_zdiagcheck.cu           \
+	$(cdir)/magma_zmconjugate.cu          \
+	$(cdir)/magma_zmatrixtools_gpu.cu     \
+
+# Big data analytics
+libsparse_src += \
+	$(cdir)/zjaccard_weights.cu    \
+	
+# Stencil operators
+libsparse_src += \
+	$(cdir)/zge3pt.cu                   \
+	
+
+libsparse_src += \
+	$(cdir)/zgecscsyncfreetrsm.cu         \
+# add some additional compiler flags for those
+custom_nvccflags_obj = \
+	$(cdir)/sgecscsyncfreetrsm.o \
+	$(cdir)/dgecscsyncfreetrsm.o \
+	$(cdir)/cgecscsyncfreetrsm.o \
+	$(cdir)/zgecscsyncfreetrsm.o \
+
+$(custom_nvccflags_obj): NVCCFLAGS += -Xptxas -dlcm=cg
+
+
+# ----------------------------------------------------------------------
+# pop first directory
+cdir      := $(firstword $(dir_stack))
+dir_stack := $(wordlist 2, $(words $(dir_stack)), $(dir_stack))

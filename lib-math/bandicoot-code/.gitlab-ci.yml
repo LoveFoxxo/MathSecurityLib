@@ -1,0 +1,227 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
+.build_cuda_matrix: &build_cuda_matrix
+  parallel:
+    matrix:
+      - CUDA_VERSION: ['11.8.0', '12.6.3', '13.0.0']
+#     - CUDA_VERSION: ['11.8.0', '12.3.2', '12.4.1', '12.6.3', '12.9.1', '13.0.0']
+
+.build_opencl_matrix: &build_opencl_matrix
+  parallel:
+    matrix:
+      - GPU_VENDOR: nvidia
+        CI_IMAGE: 'mlpack/ci-cuda-13.0.0'
+        CXX_STANDARD: ['c++17', 'c++23']
+        BLAS_LIBRARY: ['clblas', 'clblast']
+      - GPU_VENDOR: amd
+        CI_IMAGE: 'mlpack/ci-rocm-7.0'
+        CXX_STANDARD: ['c++17', 'c++23']
+        BLAS_LIBRARY: ['clblas', 'clblast']
+
+.build_vulkan_matrix: &build_vulkan_matrix
+ parallel:
+   matrix:
+     - GPU_VENDOR: nvidia
+       CI_IMAGE: 'mlpack/ci-cuda-13.0.0'
+       CXX_STANDARD: ['c++17', 'c++23']
+     - GPU_VENDOR: amd
+       CI_IMAGE: 'mlpack/ci-rocm-7.0'
+       CXX_STANDARD: ['c++17', 'c++23']
+
+stages:
+  - build-cuda
+  - build-opencl
+  - build-vulkan
+  - example-cuda
+  - example-opencl
+  - example-vulkan
+  - test-cuda
+  - test-opencl
+  - test-vulkan
+
+build-cuda:
+  tags: [nvidia]
+  image: 'mlpack/ci-cuda-$CUDA_VERSION'
+  stage: build-cuda
+  script: |
+    mkdir build-cuda-$CUDA_VERSION/
+    cd build-cuda-$CUDA_VERSION/
+    cmake -DFIND_CUDA=ON -DFIND_OPENCL=OFF -DBUILD_TESTS=ON ../
+    make -j2 bandicoot
+  artifacts:
+    paths:
+      - build-cuda-$CUDA_VERSION/
+    expire_in: 7 days
+  <<: *build_cuda_matrix
+
+build-opencl:
+  tags: [$GPU_VENDOR]
+  image: '$CI_IMAGE'
+  stage: build-opencl
+  script: |
+    mkdir build-opencl-$GPU_VENDOR-$CXX_STANDARD-$BLAS_LIBRARY/
+    cd build-opencl-$GPU_VENDOR-$CXX_STANDARD-$BLAS_LIBRARY/
+    CMAKE_CXX_STD=`echo $CXX_STANDARD | sed 's/^c++//'`;
+    if [ "$BLAS_LIBRARY" == "clblas" ];
+    then
+      cmake -DFIND_CUDA=OFF -DFIND_OPENCL=ON -DFIND_CLBLAST=OFF -DFIND_CLBLAS=ON -DBUILD_TESTS=ON -DCMAKE_CXX_STANDARD=$CMAKE_CXX_STD ../
+    elif [ "$BLAS_LIBRARY" == "clblast" ];
+    then
+      cmake -DFIND_CUDA=OFF -DFIND_OPENCL=ON -DFIND_CLBLAST=ON -DFIND_CLBLAS=OFF -DBUILD_TESTS=ON -DCMAKE_CXX_STANDARD=$CMAKE_CXX_STD ../
+    fi
+    make -j2 bandicoot
+  artifacts:
+    paths:
+      - build-opencl-$GPU_VENDOR-$CXX_STANDARD-$BLAS_LIBRARY/
+    expire_in: 7 days
+  <<: *build_opencl_matrix
+
+example-cuda:
+  tags: [nvidia]
+  image: 'mlpack/ci-cuda-$CUDA_VERSION'
+  stage: example-cuda
+  needs:
+    - job: build-cuda
+      parallel:
+        matrix:
+          - CUDA_VERSION: ['$[[ matrix.CUDA_VERSION ]]']
+  script: |
+    cd build-cuda-$CUDA_VERSION/
+    g++ -std=c++17 -o example1 ../examples/example1.cpp -Itmp/include/ -I/usr/local/cuda/targets/x86_64-linux/include/ -L. -lbandicoot
+    LD_LIBRARY_PATH=. ./example1
+
+    # Compile with C++23 just for paranoia's sake with the CUDA backend, if
+    # C++23 is available.
+    if [ "$CUDA_VERSION" != "11.8.0" ];
+    then
+      g++ -std=c++23 -o example1_cxx23 ../examples/example1.cpp -Itmp/include/ -I/usr/local/cuda/targets/x86_64-linux/include/ -L. -lbandicoot
+      LD_LIBRARY_PATH=. ./example1_cxx23
+    fi
+  artifacts:
+    paths:
+      - build-cuda-$CUDA_VERSION/
+    expire_in: 7 days
+  <<: *build_cuda_matrix
+
+example-opencl:
+  tags: [$GPU_VENDOR]
+  image: '$CI_IMAGE'
+  stage: example-opencl
+  needs:
+    - job: build-opencl
+      parallel:
+        matrix:
+          - GPU_VENDOR: ['$[[ matrix.GPU_VENDOR ]]']
+            CI_IMAGE: ['$[[ matrix.CI_IMAGE ]]']
+            CXX_STANDARD: ['$[[ matrix.CXX_STANDARD ]]']
+            BLAS_LIBRARY: ['$[[ matrix.BLAS_LIBRARY ]]']
+  script: |
+    cd build-opencl-$GPU_VENDOR-$CXX_STANDARD-$BLAS_LIBRARY/
+    g++ -std=$CXX_STANDARD -o example1 ../examples/example1.cpp -Itmp/include/ -I/usr/local/cuda/targets/x86_64-linux/include/ -L. -lbandicoot
+    LD_LIBRARY_PATH=. ./example1
+  artifacts:
+    paths:
+      - build-opencl-$GPU_VENDOR-$CXX_STANDARD-$BLAS_LIBRARY/
+    expire_in: 7 days
+  <<: *build_opencl_matrix
+
+test-cuda:
+  tags: [nvidia]
+  image: 'mlpack/ci-cuda-$CUDA_VERSION'
+  stage: test-cuda
+  needs:
+    - job: example-cuda
+      parallel:
+        matrix:
+          - CUDA_VERSION: ['$[[ matrix.CUDA_VERSION ]]']
+  script: |
+    cd build-cuda-$CUDA_VERSION/
+    make -j2 bandicoot_test
+    ./bandicoot_test
+  artifacts:
+    paths:
+      - build-cuda-$CUDA_VERSION/
+    expire_in: 7 days
+  <<: *build_cuda_matrix
+
+test-opencl:
+  tags: [$GPU_VENDOR]
+  image: '$CI_IMAGE'
+  stage: test-opencl
+  needs:
+    - job: example-opencl
+      parallel:
+        matrix:
+          - GPU_VENDOR: ['$[[ matrix.GPU_VENDOR ]]']
+            CI_IMAGE: ['$[[ matrix.CI_IMAGE ]]']
+            CXX_STANDARD: ['$[[ matrix.CXX_STANDARD ]]']
+            BLAS_LIBRARY: ['$[[ matrix.BLAS_LIBRARY ]]']
+  script: |
+    cd build-opencl-$GPU_VENDOR-$CXX_STANDARD-$BLAS_LIBRARY/
+    make -j2 bandicoot_test
+    ./bandicoot_test
+  artifacts:
+    paths:
+      - build-opencl-$GPU_VENDOR-$CXX_STANDARD-$BLAS_LIBRARY/
+    expire_in: 7 days
+  <<: *build_opencl_matrix
+
+build-vulkan:
+ tags: [$GPU_VENDOR]
+ image: '$CI_IMAGE'
+ stage: build-vulkan
+ script: |
+   mkdir build-vulkan-$GPU_VENDOR-$CXX_STANDARD/
+   cd build-vulkan-$GPU_VENDOR-$CXX_STANDARD/
+   CMAKE_CXX_STD=`echo $CXX_STANDARD | sed 's/^c++//'`;
+   cmake -DFIND_CUDA=OFF -DFIND_OPENCL=OFF -DFIND_VULKAN=ON -DBUILD_TESTS=ON -DCMAKE_CXX_STANDARD=$CMAKE_CXX_STD ../
+   make -j2 bandicoot
+ artifacts:
+   paths:
+     - build-vulkan-$GPU_VENDOR-$CXX_STANDARD/
+   expire_in: 7 days
+ <<: *build_vulkan_matrix
+
+example-vulkan:
+ tags: [$GPU_VENDOR]
+ image: '$CI_IMAGE'
+ stage: example-vulkan
+ needs:
+   - job: build-vulkan
+     parallel:
+       matrix:
+         - GPU_VENDOR: ['$[[ matrix.GPU_VENDOR ]]']
+           CI_IMAGE: ['$[[ matrix.CI_IMAGE ]]']
+           CXX_STANDARD: ['$[[ matrix.CXX_STANDARD ]]']
+ script: |
+   cd build-vulkan-$GPU_VENDOR-$CXX_STANDARD/
+   g++ -std=$CXX_STANDARD -o example1 ../examples/example1.cpp -Itmp/include/ -L. -lbandicoot
+   LD_LIBRARY_PATH=. ./example1
+ artifacts:
+   paths:
+     - build-vulkan-$GPU_VENDOR-$CXX_STANDARD/
+   expire_in: 7 days
+ <<: *build_vulkan_matrix
+
+test-vulkan:
+ tags: [$GPU_VENDOR]
+ image: '$CI_IMAGE'
+ stage: test-vulkan
+ needs:
+   - job: example-vulkan
+     parallel:
+       matrix:
+         - GPU_VENDOR: ['$[[ matrix.GPU_VENDOR ]]']
+           CI_IMAGE: ['$[[ matrix.CI_IMAGE ]]']
+           CXX_STANDARD: ['$[[ matrix.CXX_STANDARD ]]']
+ script: |
+   cd build-vulkan-$GPU_VENDOR-$CXX_STANDARD/
+   make -j2 bandicoot_test
+   ./bandicoot_test
+ artifacts:
+   paths:
+     - build-vulkan-$GPU_VENDOR-$CXX_STANDARD/
+   expire_in: 7 days
+ <<: *build_vulkan_matrix

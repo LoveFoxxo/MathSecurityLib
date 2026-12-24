@@ -1,0 +1,160 @@
+fmat X = A*B;
+
+CPU: Xeon E5-2620 v4 @ 2.1 GHz, OpenBLAS 0.2.18
+
+N = 100
+size   time
+ 500   0.156422
+1000   0.685658
+1500   1.57612
+2000   3.10297
+2500   5.16167
+3000   8.16239
+3500   12.2355
+4000   17.4266
+4500   23.7778
+5000   31.5185
+5500   41.3455
+6000   54.3719
+6500   67.3273
+7000   84.3122
+7500   
+8000   
+
+
+CPU: Xeon E5-2620 v4 @ 2.1 GHz, clBLAS 2.12 + OpenCL 1.2 AMD-APP (1800.8)
+
+N = 100
+size   time
+ 500   
+1000   90.4214
+1500   
+2000   130.13
+2500   
+3000   
+3500   
+4000   
+4500   
+5000   
+5500   
+6000   
+6500   
+7000   
+7500   
+8000   
+
+
+*** OLD SETUP W/O SEPERATE GPU FOR DISPLAY ****
+GPU: AMD RX 580, using amdgpu-pro-17.10-446706; clBLAS 2.12 + OpenCL 2.0 AMD-APP (2348.3)
+
+N = 100
+size   time
+ 500   0.462456
+1000   0.421299
+1500   1.13918
+2000   0.710086
+2500   3.12157    -> approx 1.5 times faster than CPU
+3000   2.63567
+3500   7.35285
+4000   14.5853
+4500   14.471
+5000   14.6189    -> approx 2 times faster than CPU
+5500   21.9082
+6000   fail - entire computer crashed!
+6500   
+7000   
+7500   
+8000   
+
+
+GPU: AMD RX 580, using amdgpu-pro-17.10-446706; clBLAS 2.12 + OpenCL 2.0 AMD-APP (2348.3)
+using RX 580 for compute, W2100 for display
+
+N = 100
+size   time
+ 500   0.477426
+1000   0.533277
+1500   1.28324
+2000   0.87435
+2500   3.21598    -> approx 3 times faster than CPU
+3000   2.83304
+3500   7.25259
+4000   5.00804    -> approx 3.5 times faster than CPU
+4500   10.828
+5000   8.53474    -> approx 3.5 times faster than CPU
+5500   19.0206
+6000   12.57
+6500   30.5988
+7000   20.5418
+7500   46.802
+8000   entire machine crashed; driver and/or hardware problem?
+
+
+
+*** OLD SETUP W/O SEPERATE GPU FOR DISPLAY ****
+GPU: AMD RX 580, using clBLAS 2.12 + ROCm 1.6; note: ROCm 1.6 seems unstable!
+
+N = 100
+size   time
+ 500   0.786344
+1000   0.768671
+1500   1.60066
+2000   0.885604
+2500   3.595     -> approx 1.5 times faster than CPU
+3000   2.67151
+3500   7.7363
+4000   5.65612
+4500   11.1711
+5000   20.4448   -> approx 1.5 times faster than CPU
+5500   26.9315
+6000   fail - entire computer crashed!
+6500   37.992
+7000   fail - entire computer crashed!
+7500   
+8000   
+
+
+*** OLD SETUP W/O SEPERATE GPU FOR DISPLAY ****
+GPU: nvidia GTX 1080 Ti, using clBLAS 2.12 + OpenCL 1.2 via CUDA 8.0 
+
+N = 100
+size   time
+ 500   0.634244
+1000   0.627559
+1500   1.01237
+2000   0.713528
+2500   2.0787   -> approx 2.5 times faster than CPU
+3000   2.11534
+3500   4.08875
+4000   4.18501
+4500   5.60569
+5000   5.6828   -> approx 5 times faster than CPU
+5500   9.74858
+6000   7.90065
+6500   15.4681
+7000   12.5273  -> approx 7 times faster than CPU
+7500   
+8000   
+
+
+*** NEW SETUP W/ SEPERATE GPU FOR DISPLAY
+GPU: nvidia GTX 1080 Ti, using clBLAS 2.12 + OpenCL 1.2 via CUDA 9.0 (*** NOTE: CUDA WAS UPDATED!)
+
+N = 100
+size   time
+ 500   0.0910644
+1000   0.180256  -> ~4x CPU
+1500   0.497245
+2000   0.354251  -> ~9x CPU
+2500   1.98684
+3000   1.55634   -> ~5x CPU
+3500   4.86083
+4000   2.43952   -> ~7x CPU
+4500   6.61265
+5000   4.86009   -> ~6x CPU
+5500   11.82
+6000   7.98097   -> ~7x CPU
+6500   18.914
+7000   12.8991   -> ~6x CPU
+7500   29.2922
+8000   18.5155

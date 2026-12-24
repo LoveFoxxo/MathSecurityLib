@@ -1,0 +1,10 @@
+@echo off
+set "VSINSTALLDIR=T:\sys\VisualStudio\Community\"
+set "WindowsSdkDir=T:\sys\VisualStudio\WK26100\"
+call "T:\sys\VisualStudio\Community\VC\Auxiliary\Build\vcvars64.bat"
+echo ---LIB---
+set LIB
+echo ---INCLUDE---
+set INCLUDE
+echo ---SDK---
+set WindowsSdk

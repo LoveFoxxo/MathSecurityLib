@@ -1,0 +1,8 @@
+build/
+benchmarks/*.o
+benchmarks/*.csv
+benchmarks/*.png
+benchmarks/*.py
+examples/example1
+examples/example1.o
+*.sw*

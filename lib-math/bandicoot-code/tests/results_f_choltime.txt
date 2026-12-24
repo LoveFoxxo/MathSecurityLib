@@ -1,0 +1,57 @@
+f_chol()
+
+CPU: Xeon E5-2620 v4 @ 2.1 GHz, OpenBLAS 0.2.18
+
+N = 100
+size   time
+ 500   0.230906
+1000   0.555668
+2000   1.70152
+3000   3.86906
+4000   7.12664
+5000   11.882
+6000   18.3546
+7000   26.4369
+8000   35.1646
+10k    61.6024
+
+*** NOTE: OLD SETUP ***
+GPU: AMD RX 580
+
+ 500   4.76682
+1000   5.35535
+2000   9.22276
+3000   13.3321
+4000   33.6023
+5000   
+6000   
+7000   
+8000   
+
+
+*** NOTE: NEW SETUP W/ SEPERATE DISPLAY ***
+GPU: nvidia GTX 1080 Ti; clBLAS 2.12 + OpenCL 1.2 via CUDA 9.0
+
+preliminary!
+- does not take into account setting lower triangle to zero
+- no tuning for block size
+
+N = 100
+size   time
+ 500   1.69076
+1000   1.4396
+1500   
+2000   4.43485
+2500   
+3000   6.8476
+3500   
+4000   10.1972
+4500   
+5000   15.4056
+5500   
+6000   17.2087
+6500    
+7000   22.2481
+7500   
+8000   21.8037
+10k    37.2155

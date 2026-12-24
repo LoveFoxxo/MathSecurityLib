@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Copyright 2008-2016 Conrad Sanderson (http://conradsanderson.id.au)
+// Copyright 2008-2016 National ICT Australia (NICTA)
+// Copyright 2025 Ryan Curtin (http://www.ratml.org)
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// ------------------------------------------------------------------------
+
+
+
+template<typename parent, unsigned int mode>
+class subview_each_common
+  {
+  public:
+
+  const parent& P;
+
+  inline static void check_size(const uword p_n_rows, const uword p_n_cols, const uword copies_per_row, const uword copies_per_col, const uword in_n_rows, const uword in_n_cols);
+  inline static const std::string incompat_size_string(const uword p_n_rows, const uword p_n_cols, const uword in_n_rows, const uword in_n_cols);
+
+
+  protected:
+
+  coot_inline subview_each_common(const parent& in_P);
+       inline subview_each_common() = delete;
+  };
+
+
+
+// NOTE: deliberately not derived from Base
+template<typename parent, unsigned int mode>
+class subview_each1 : public subview_each_common<parent, mode>
+  {
+  protected:
+
+  coot_inline subview_each1(const parent& in_P);
+
+
+  public:
+
+  typedef typename parent::elem_type elem_type;
+
+  inline ~subview_each1();
+  inline  subview_each1() = delete;
+
+  // deliberately returning void
+  template<typename T1> inline void operator=  (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator+= (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator-= (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator%= (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator/= (const Base<elem_type, T1>& x);
+
+
+  friend class Mat<elem_type>;
+  friend class subview<elem_type>;
+  };
+
+
+
+// NOTE: deliberately not derived from Base
+template<typename parent, unsigned int mode, typename TB>
+class subview_each2 : public subview_each_common<parent, mode>
+  {
+  protected:
+
+  inline subview_each2(const parent& in_P, const Base<uword, TB>& in_indices);
+
+
+  public:
+
+  const Base<uword, TB>& base_indices;
+
+  typedef typename parent::elem_type elem_type;
+
+  inline ~subview_each2();
+  inline  subview_each2() = delete;
+
+  // deliberately returning void
+  template<typename T1> inline void operator=  (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator+= (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator-= (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator%= (const Base<elem_type, T1>& x);
+  template<typename T1> inline void operator/= (const Base<elem_type, T1>& x);
+
+
+  friend class Mat<elem_type>;
+  friend class subview<elem_type>;
+  };
+
+
+
+class subview_each1_aux
+  {
+  public:
+
+  template<typename parent, unsigned int mode, typename T2>
+  static inline Mat<typename parent::elem_type> operator_plus(const subview_each1<parent, mode>& X, const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename parent, unsigned int mode, typename T2>
+  static inline Mat<typename parent::elem_type> operator_minus(const subview_each1<parent, mode>& X, const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename T1, typename parent, unsigned int mode>
+  static inline Mat<typename parent::elem_type> operator_minus(const Base<typename parent::elem_type, T1>& X, const subview_each1<parent, mode>& Y);
+
+  template<typename parent, unsigned int mode, typename T2>
+  static inline Mat<typename parent::elem_type> operator_schur(const subview_each1<parent, mode>& X, const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename parent, unsigned int mode, typename T2>
+  static inline Mat<typename parent::elem_type> operator_div(const subview_each1<parent, mode>& X,const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename T1, typename parent, unsigned int mode>
+  static inline Mat<typename parent::elem_type> operator_div(const Base<typename parent::elem_type, T1>& X, const subview_each1<parent, mode>& Y);
+  };
+
+
+
+class subview_each2_aux
+  {
+  public:
+
+  template<typename parent, unsigned int mode, typename TB, typename T2>
+  static inline Mat<typename parent::elem_type> operator_plus(const subview_each2<parent, mode, TB>& X, const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename parent, unsigned int mode, typename TB, typename T2>
+  static inline Mat<typename parent::elem_type> operator_minus(const subview_each2<parent, mode, TB>& X, const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename T1, typename parent, unsigned int mode, typename TB>
+  static inline Mat<typename parent::elem_type> operator_minus(const Base<typename parent::elem_type, T1>& X, const subview_each2<parent, mode, TB>& Y);
+
+  template<typename parent, unsigned int mode, typename TB, typename T2>
+  static inline Mat<typename parent::elem_type> operator_schur(const subview_each2<parent, mode, TB>& X, const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename parent, unsigned int mode, typename TB, typename T2>
+  static inline Mat<typename parent::elem_type> operator_div(const subview_each2<parent, mode, TB>& X, const Base<typename parent::elem_type, T2>& Y);
+
+  template<typename T1, typename parent, unsigned int mode, typename TB>
+  static inline Mat<typename parent::elem_type> operator_div(const Base<typename parent::elem_type, T1>& X, const subview_each2<parent, mode, TB>& Y);
+  };
